@@ -1,40 +1,47 @@
 # %% Veri hazirligi ve processing
+import os
+import json
+import numpy as np
+import matplotlib.pyplot as plt
+import warnings
+warnings.filterwarnings("ignore")
+
 from keras.datasets import mnist
 from keras.utils import to_categorical
 from keras.callbacks import EarlyStopping, ModelCheckpoint
-from keras.models import Sequential
+from keras.models import Sequential, load_model
 from keras.layers import Dense, Dropout
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, classification_report
 
+# Dosyanın bulunduğu dizini belirleme
+try:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    BASE_DIR = os.getcwd()
 
-from keras.models import load_model
-
-import matplotlib.pyplot as plt
-
-import warnings 
-warnings.filterwarnings("ignore")
+MODEL_PATH = os.path.join(BASE_DIR, "ann_best_model.keras")
 
 (x_train, y_train), (x_test, y_test) = mnist.load_data()
 
 plt.figure(figsize=(10, 5))
-
 for i in range(5):
-    plt.subplot(2,3, i+1)
+    plt.subplot(2, 3, i + 1)
     plt.imshow(x_train[i], cmap="gray")
     plt.title(f"Label: {y_train[i]}")
     plt.axis("off")
-    
 plt.show()
 
-x_train = x_train.reshape((x_train.shape[0], x_train.shape[1]*x_train.shape[2])).astype("float32")/255
-x_test = x_test.reshape((x_test.shape[0], x_test.shape[1]*x_test.shape[2])).astype("float32")/255
+x_train = x_train.reshape((x_train.shape[0], x_train.shape[1] * x_train.shape[2])).astype("float32") / 255
+x_test = x_test.reshape((x_test.shape[0], x_test.shape[1] * x_test.shape[2])).astype("float32") / 255
 
 y_train = to_categorical(y_train, 10)
 y_test = to_categorical(y_test, 10)
 
+
 # %% ANN modelinin olusturulmasi ve derlenmesi
 model = Sequential()
-model.add(Dense(256, activation="relu", input_shape=(28*28,)))
-model.add(Dropout(0.3)) # Her adımda nöronların %30'unu rastgele kapatır
+model.add(Dense(256, activation="relu", input_shape=(28 * 28,)))
+model.add(Dropout(0.3))  # Her adımda nöronların %30'unu rastgele kapatır
 
 model.add(Dense(128, activation="relu"))
 model.add(Dropout(0.3))
@@ -47,18 +54,14 @@ model.compile(optimizer="adam",
               loss="categorical_crossentropy",
               metrics=["accuracy"])
 
+
 # %% Callback'lerin tanimlanmasi ve ANN egitilmesi
-import os
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "ann_best_model.keras")
-
 early_stopping = EarlyStopping(monitor="val_loss",
                                patience=3,
                                restore_best_weights=True)
 
-checkpoint = ModelCheckpoint(MODEL_PATH,  # <--- "ann_best_model.keras" yerine MODEL_PATH
-                             monitor="val_loss", 
+checkpoint = ModelCheckpoint(MODEL_PATH,
+                             monitor="val_loss",
                              save_best_only=True)
 
 history = model.fit(x_train, y_train,
@@ -67,27 +70,86 @@ history = model.fit(x_train, y_train,
                     validation_split=0.2,
                     callbacks=[early_stopping, checkpoint])
 
-# %% model evaluation, gorsellestirme, model save and load
 
-test_loss, test_acc = model.evaluate(x_test, y_test)
+# %% model evaluation, gorsellestirme ve sonuclari kaydetme
 
+# 1. Test Accuracy ve Test Loss
+test_loss, test_acc = model.evaluate(x_test, y_test, verbose=0)
+print(f"Test Loss: {test_loss:.4f}")
+print(f"Test Accuracy: {test_acc * 100:.2f}%")
+
+# 2. Accuracy grafiği (Training & Validation)
 plt.figure()
-plt.plot(history.history["accuracy"], marker="o", label="Trainin Accuracy")
+plt.plot(history.history["accuracy"], marker="o", label="Training Accuracy")
 plt.plot(history.history["val_accuracy"], marker="o", label="Validation Accuracy")
 plt.title("ANN Accuracy on MNIST Dataset")
-plt.xlabel(xlabel="Epochs")
+plt.xlabel("Epochs")
 plt.ylabel("Acc")
 plt.legend()
+plt.savefig(os.path.join(BASE_DIR, "ann_accuracy.png"), dpi=150, bbox_inches="tight")
 plt.show()
 
+# 3. Loss grafiği (Training & Validation)
 plt.figure()
-plt.plot(history.history["loss"], marker="o", label="Trainin Loss")
+plt.plot(history.history["loss"], marker="o", label="Training Loss")
 plt.plot(history.history["val_loss"], marker="o", label="Validation Loss")
 plt.title("ANN Loss on MNIST Dataset")
-plt.xlabel(xlabel="Epochs")
+plt.xlabel("Epochs")
 plt.ylabel("Loss")
 plt.legend()
+plt.savefig(os.path.join(BASE_DIR, "ann_loss.png"), dpi=150, bbox_inches="tight")
 plt.show()
+
+# 4. Tahminler (One-hot'tan normal sınıf etiketlerine çevirme)
+y_pred_probs = model.predict(x_test)
+y_pred = np.argmax(y_pred_probs, axis=1)
+y_true = np.argmax(y_test, axis=1)
+
+# 5. Confusion Matrix grafiği
+cm = confusion_matrix(y_true, y_pred)
+fig, ax = plt.subplots(figsize=(8, 8))
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=range(10))
+disp.plot(ax=ax, cmap="Blues", values_format="d")
+plt.title("Confusion Matrix - ANN on MNIST")
+plt.savefig(os.path.join(BASE_DIR, "ann_confusion_matrix.png"), dpi=150, bbox_inches="tight")
+plt.show()
+
+# 6. Classification Report
+report = classification_report(y_true, y_pred, target_names=[str(i) for i in range(10)], digits=4)
+print("\nClassification Report:\n", report)
+
+# 7. Test skorları ve Classification Report'u .txt olarak kaydetme
+metrics_path = os.path.join(BASE_DIR, "ann_evaluation_report.txt")
+with open(metrics_path, "w", encoding="utf-8") as f:
+    f.write(f"Test Loss: {test_loss:.6f}\n")
+    f.write(f"Test Accuracy: {test_acc * 100:.2f}%\n\n")
+    f.write("Classification Report:\n")
+    f.write(report)
+
+# 8. Eğitim geçmişini (.json) kaydetme (sonradan tekrar grafik çizmek için)
+with open(os.path.join(BASE_DIR, "ann_history.json"), "w", encoding="utf-8") as f:
+    json.dump(history.history, f, indent=2)
+
+
+# 9. GitHub Pages / tarayıcı çıkarımı için weights.json dışa aktarımı
+def export_ann_weights_to_json(model_path, output_path):
+    """En iyi ANN modelinin Dense ağırlıklarını weights.json formatında kaydeder."""
+    best_model = load_model(model_path)
+    dense_layers = [layer for layer in best_model.layers if isinstance(layer, Dense)]
+    weights_data = {}
+    for idx, layer in enumerate(dense_layers, start=1):
+        w, b = layer.get_weights()
+        weights_data[f"W{idx}"] = w.tolist()
+        weights_data[f"b{idx}"] = b.tolist()
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(weights_data, f, separators=(",", ":"))
+
+
+weights_json_path = os.path.join(BASE_DIR, "weights.json")
+export_ann_weights_to_json(MODEL_PATH, weights_json_path)
+print(f"Tarayıcı ağırlıkları güncellendi: {weights_json_path}")
+
+print(f"\nTüm dosyalar şu dizine kaydedildi: {BASE_DIR}")
 
 
 # %% Etkileşimli Rakam Çizim ve Tahmin Arayüzü
