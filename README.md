@@ -1,5 +1,7 @@
 # MNIST El Yazısı Rakam Tanıma — Yapay Sinir Ağı (ANN) Ders Notları & Canlı Demo
 
+**[Canlı ANN demosunu aç](https://omerfgenc.github.io/ann_with_mnist/)**
+
 Bu proje, **MNIST** el yazısı rakam veri seti (`0–9`) üzerinde sıfırdan bir **Yapay Sinir Ağı (Artificial Neural Network — ANN)** tasarlayıp eğitmeyi, temel derin öğrenme kavramlarını adım adım öğrenmeyi ve eğitilen `ann_best_model.keras` modelini modern bir web arayüzüyle canlıya almayı amaçlar.
 
 ---
