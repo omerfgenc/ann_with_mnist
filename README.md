@@ -107,6 +107,15 @@ Eğitim tamamlandıktan sonra `ann.py` betiği hem **Train / Validation Accuracy
 
 Eğitilen `ann_best_model.keras` modelinin ağırlıkları [weights.json](weights.json) dosyasına aktarılmıştır. [index.html](index.html) bu ağırlıkları doğrudan tarayıcıda saf JavaScript (`ReLU → ReLU → Softmax`) ile çalıştırır; böylece hiçbir sunucu gerekmeden **GitHub Pages** üzerinden canlıya alınabilir.
 
+### Çizim ve inceleme
+
+Kare alana bir rakam çizin. Fare düğmesini bıraktığınızda veya kalemi kaldırdığınızda tahmin ve güven skoru görünür. **Temizle** ile yeni bir rakama başlayabilirsiniz. Çizimin altında test doğruluğu, test kaybı ve toplam parametre sayısı yer alır.
+
+- **Veri setini gör** penceresi 10.000 MNIST test görselini sayfa başına 60 örnekle gösterir. Rakama göre filtreleyebilir ve seçtiğiniz örneği özgün piksel değerleriyle modelde deneyebilirsiniz.
+- **Model mimarisi** penceresinde bir aşamayı seçerek işlevini, giriş ve çıkış boyutlarını ve parametre sayısını görebilirsiniz. Şekiller temsilîdir.
+
+Arayüz `assets/app.js`, `assets/style.css`, `assets/architecture.js` ve `assets/model.js` dosyalarını kullanır. `assets/mnist-test.bin`, Keras MNIST test kümesinin gzip ile sıkıştırılmış kopyasıdır. İlk 10.000 bayt sınıf etiketlerini, devamındaki 10.000 × 784 bayt aynı sıradaki piksel değerlerini içerir. Dosya güncel tarayıcılarda `DecompressionStream` ile açılır. Yazı tipi Inter, [SIL OFL lisansıyla](assets/Inter-LICENSE.txt) yerelde sunulur.
+
 ### Yerelde Önizlemek İçin
 
 ```bash
@@ -124,7 +133,7 @@ ANN_with_mnist_dataset/
 ├── ann.py                  # Model eğitimi, değerlendirme grafikleri ve Tkinter masaüstü uygulaması
 ├── ann_best_model.keras    # Eğitimden kaydedilen en iyi Keras modeli
 ├── weights.json            # Tarayıcıda sıfır-sunucu tahmin için ann_best_model.keras ağırlıkları
-├── index.html              # GitHub Pages uyumlu minimal çizim ve tahmin arayüzü
-├── assets/                 # README diyagramları ve öğrenilmiş ağırlık görselleri
+├── index.html              # GitHub Pages uyumlu rakam tanıma arayüzü
+├── assets/                 # Arayüz kodu, MNIST test verisi, yazı tipi ve diyagramlar
 └── .gitignore
 ```
